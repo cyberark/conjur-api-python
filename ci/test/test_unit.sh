@@ -13,6 +13,12 @@ fi
 $CURRENT_DIR/ci/test/build_test_container.sh
 
 rm -rf $CURRENT_DIR/output/*
+
+# Container has no USER, so output lands root-owned in the bind mount;
+# a later stage's `unstash` into this workspace would fail overwriting it.
+# EXIT trap so this still runs if pytest itself fails.
+trap 'sudo chown -R "$(id -u):$(id -g)" ci/test/output coverage.xml 2>/dev/null || true' EXIT
+
 docker run --rm \
   -t \
   -e TEST_ENV=true \

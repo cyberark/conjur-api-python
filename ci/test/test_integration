@@ -31,6 +31,11 @@ function get_parameters() {
 get_parameters $@
 cleanup
 
+# The `test` service has no `user:` and runs privileged/root, so output
+# lands root-owned in the bind mount; a later `unstash` into this workspace
+# would fail overwriting it. EXIT trap so this still runs if pytest fails.
+trap 'sudo chown -R "$(id -u):$(id -g)" ci/test/output coverage.xml 2>/dev/null || true' EXIT
+
 export REGISTRY_URL=${INFRAPOOL_REGISTRY_URL:-"docker.io"}
 
 if [[ "${RUN_AZURE_TESTS:-false}" == "true" ]]; then

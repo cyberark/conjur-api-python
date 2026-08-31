@@ -1,5 +1,8 @@
 #!/usr/bin/env groovy
-@Library("product-pipelines-shared-library") _
+@Library([
+  "product-pipelines-shared-library",
+  "conjur-enterprise-sharedlib"
+]) _
 
 // Automated release, promotion and dependencies
 properties([
@@ -27,7 +30,7 @@ if (params.MODE == "PROMOTE") {
 }
 
 pipeline {
-  agent { label 'conjur-enterprise-common-agent' }
+  agent { label 'conjur-enterprise-AmznDocker' }
 
   options {
     timestamps()
@@ -98,11 +101,19 @@ pipeline {
       }
     }
 
+    stage('Mark Workspace as Safe Git Directory') {
+      steps {
+        script {
+          sh "git config --global --add safe.directory $WORKSPACE"
+        }
+      }
+    }
+
     stage('Validate') {
       parallel {
         stage('Linting') {
           steps {
-            script { infrapool.agentSh './ci/test/test_linting.sh' }
+            script { sh './ci/test/test_linting.sh' }
           }
         }
       }
@@ -112,7 +123,7 @@ pipeline {
     stage('Validate changelog and set version') {
       steps {
         script {
-          updateVersion(infrapool, "CHANGELOG.md", "${BUILD_NUMBER}")
+          updateVersion("CHANGELOG.md", "${BUILD_NUMBER}")
         }
       }
     }
@@ -120,16 +131,12 @@ pipeline {
     stage('Unit tests') {
       steps {
         script {
-          infrapool.agentSh './ci/test/test_unit.sh'
+          sh './ci/test/test_unit.sh'
         }
       }
       post {
         always {
           script {
-            infrapool.agentStash name: 'xml-unit-tests', includes: 'ci/test/output/*.xml'
-            infrapool.agentStash name: 'coverage', includes: 'coverage.*'
-            unstash 'xml-unit-tests'
-            unstash 'coverage'
             sh 'find . -iname "*.xml" || true'
             junit 'ci/test/output/**/*.xml'
             recordCoverage(
@@ -338,7 +345,7 @@ pipeline {
       }
 
       steps {
-        release(infrapool) { billOfMaterialsDirectory, assetDirectory, toolsDirectory ->
+        release { billOfMaterialsDirectory, assetDirectory, toolsDirectory ->
           // Publish release artifacts to all the appropriate locations
           // Copy any artifacts to assetDirectory to attach them to the Github release
         }

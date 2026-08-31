@@ -2,6 +2,11 @@ FROM ubuntu:24.04
 ENV INSTALL_DIR=/opt/conjur-api-python
 ENV DEBIAN_FRONTEND=noninteractive
 
+# AmznDocker's host kernel FIPS breaks OpenSSL-backed calls in Noble images
+# (apt-get's update-ca-certificates, curl, Python's ssl module). Set as ENV
+# rather than per-RUN since this image is CI-only and never shipped.
+ENV OPENSSL_FORCE_FIPS_MODE=0
+
 RUN apt-get update && \
   apt-get install -y bash \
                     binutils \
@@ -25,7 +30,12 @@ ENV PYTHON_VERSION=3.14
 ENV PYENV_ROOT="/root/.pyenv"
 ENV PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
 
-RUN curl -L -s https://github.com/pyenv/pyenv-installer/raw/master/bin/pyenv-installer | bash \
+# Fetched via ADD (BuildKit's own HTTP client) instead of curl, which is
+# also subject to the FIPS issue above.
+ADD https://github.com/pyenv/pyenv-installer/raw/master/bin/pyenv-installer /tmp/pyenv-installer.sh
+RUN chmod +x /tmp/pyenv-installer.sh \
+    && bash /tmp/pyenv-installer.sh \
+    && rm /tmp/pyenv-installer.sh \
     && eval "$(pyenv init --path)" \
     && env PYTHON_CONFIGURE_OPTS="--enable-shared" pyenv install $PYTHON_VERSION \
     && pyenv global $PYTHON_VERSION \
