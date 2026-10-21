@@ -19,3 +19,4 @@ packaging>=26.0
 aiounittest~=1.5.0
 requests>=2.32.5 # not directly required, pinned by Snyk to avoid a vulnerability
 zipp>=3.23.0 # not directly required, pinned by Snyk to avoid a vulnerability
+certifi>=2026.10.19 # not directly required, pinned to include CA cert fixes
