@@ -86,7 +86,7 @@ services:
       - conjur-https
 
   ldap-server:
-    image: osixia/openldap
+    image: osixia/openldap:1.5.0
     command: --copy-service --loglevel debug
     hostname: ldap-server
     environment:
